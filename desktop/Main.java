@@ -35,7 +35,7 @@ public class Main {
  static void fetch(){
   new Thread(()->{try{
    HttpURLConnection c=(HttpURLConnection)URI.create(url).toURL().openConnection();
-   c.setRequestProperty("User-Agent","NexiquarWebApp/1.0.2");c.setConnectTimeout(8000);c.setReadTimeout(12000);
+   c.setRequestProperty("User-Agent","NexiquarWebApp/1.0.3");c.setConnectTimeout(8000);c.setReadTimeout(12000);
    String html;try(var in=c.getInputStream()){html=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
    String tmp=html.replaceAll("(?is)<script.*?</script>","").replaceAll("(?is)<style.*?</style>","");
    if(!tmp.toLowerCase().contains("<base"))tmp=tmp.replaceFirst("(?i)<head>","<head><base href='"+url+"'>");
