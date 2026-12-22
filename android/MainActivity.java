@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);
   s.setCacheMode(WebSettings.LOAD_DEFAULT);s.setMediaPlaybackRequiresUserGesture(false);
   s.setAllowFileAccess(true);s.setLoadWithOverviewMode(true);s.setUseWideViewPort(true);
-  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.2");
+  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.3");
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
   web.setWebChromeClient(new WebChromeClient(){
    public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams fp){
