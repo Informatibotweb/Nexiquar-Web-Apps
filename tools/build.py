@@ -2,7 +2,7 @@
 import os,pathlib,shutil,subprocess,tarfile,zipfile,hashlib,json
 from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent;WS=ROOT.parent
-OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.7'
+OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.8'
 APPS=json.loads((ROOT/'apps.json').read_text())
 JDK=pathlib.Path.home()/'tools'/'jdk17'/'bin';SDK=pathlib.Path.home()/'tools'/'android-sdk';BT=SDK/'build-tools'/'35.0.0';AJ=SDK/'platforms'/'android-35'/'android.jar'
 def run(c):
@@ -40,7 +40,7 @@ def main():
  (stage/'install.sh').write_text('#!/bin/sh\nset -e\nSRC="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"\nDEST="$HOME/.local/opt/nexiquar-web-apps"\nmkdir -p "$DEST" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/512x512/apps"\ncp -r "$SRC/." "$DEST/"\nfor d in "$DEST"/desktop/*.desktop; do sed "s|/opt/nexiquar-web-apps|$DEST|g" "$d" > "$HOME/.local/share/applications/$(basename "$d")"; done\ncp "$DEST"/icons/*.png "$HOME/.local/share/icons/hicolor/512x512/apps/" 2>/dev/null || true\nchmod 755 "$DEST"/nexiquar-* "$DEST/runtime/bin/java"\necho Installate le app Nexiquar nel menu\n');(stage/'install.sh').chmod(0o755)
  (stage/'desktop').mkdir()
  for a in APPS:
-  (stage/'desktop'/f"nexiquar-{a['slug']}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={a['name']}\nComment={a['desc']}\nExec=/opt/nexiquar-web-apps/nexiquar-{a['slug']}\nIcon=nexiquar-{a['slug']}\nTerminal=false\nCategories=Network;\n")
+  (stage/'desktop'/f"nexiquar-{a['slug']}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={a['name']}\nComment={a['desc']}\nExec=/opt/nexiquar-web-apps/nexiquar-{a['slug']}\nIcon=nexiquar-{a['slug']}\nTerminal=false\nCategories=Network;\nStartupWMClass=nexiquar-{a['slug']}\n")
  with tarfile.open(OUT/f'Nexiquar-Web-Apps-{VERSION}-Linux-x64.tar.gz','w:gz') as t:t.add(stage,arcname='Nexiquar-Web-Apps')
  # deb
  deb=BUILD/'deb';opt=deb/'opt'/'nexiquar-web-apps';shutil.copytree(stage,opt)
@@ -103,7 +103,7 @@ def main():
 <activity android:name="app.nexiquar.webapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>''')
   run([BT/'aapt2','compile','--dir',res,'-o',adir/'res.zip'])
-  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','8','--version-name',VERSION,adir/'res.zip'])
+  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','9','--version-name',VERSION,adir/'res.zip'])
   with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:
    z.write(out/'classes.dex','classes.dex');z.writestr('assets/app.properties',props(a));z.write(ROOT/'assets'/(a['slug']+'.png'),'assets/icon.png')
   aligned=adir/'aligned.apk';run([BT/'zipalign','-f','4',unsigned,aligned])
