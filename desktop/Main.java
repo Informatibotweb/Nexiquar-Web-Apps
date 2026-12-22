@@ -19,44 +19,29 @@ public class Main {
  static void ui(){
   JFrame f=new JFrame(name+" — Nexiquar");f.setDefaultCloseOperation(3);f.setSize(980,700);f.setLocationRelativeTo(null);
   try(var in=Main.class.getResourceAsStream("/assets/"+slug+".png")){if(in!=null)f.setIconImage(new ImageIcon(in.readAllBytes()).getImage());}catch(Exception ignored){}
-  JPanel root=new JPanel(new BorderLayout(10,10)){protected void paintComponent(Graphics g){Graphics2D g2=(Graphics2D)g;
-   g2.setPaint(new GradientPaint(0,0,c1,getWidth(),getHeight(),c2));g2.fillRect(0,0,getWidth(),getHeight());
-   g2.setColor(new Color(255,255,255,45));g2.fillOval(-140,-180,520,360);g2.fillOval(getWidth()-320,getHeight()-240,520,360);}};
-  root.setBorder(BorderFactory.createEmptyBorder(14,14,14,14));
-  JPanel bar=glassPanel(70,30);bar.setOpaque(false);bar.setLayout(new BorderLayout(12,0));bar.setBorder(BorderFactory.createEmptyBorder(12,16,12,16));
-  try(var in=Main.class.getResourceAsStream("/assets/"+slug+".png")){if(in!=null){ImageIcon ic=new ImageIcon(in.readAllBytes());bar.add(new JLabel(new ImageIcon(ic.getImage().getScaledInstance(56,56,Image.SCALE_SMOOTH))),BorderLayout.WEST);}}catch(Exception ignored){}
-  JLabel title=new JLabel("<html><b style='font-size:20px'>"+name+"</b><br><small>"+url+"</small></html>");title.setForeground(Color.WHITE);bar.add(title,BorderLayout.CENTER);
-  JPanel btns=new JPanel(new FlowLayout(FlowLayout.RIGHT,8,8));btns.setOpaque(false);
-  JButton open=new JButton("Apri app nel browser");open.setFont(new Font("SansSerif",Font.BOLD,14));
-  open.addActionListener(e->{try{Desktop.getDesktop().browse(URI.create(url));}catch(Exception ex){status.setText("Errore: "+ex.getMessage());}});
-  JButton refresh=new JButton("↻ Aggiorna preview");refresh.addActionListener(e->fetch());
-  btns.add(refresh);btns.add(open);bar.add(btns,BorderLayout.EAST);
-  root.add(bar,BorderLayout.NORTH);
-  JPanel card=glassPanel(235,30);card.setOpaque(false);card.setLayout(new BorderLayout());card.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
+  JPanel root=new JPanel(new BorderLayout());
   pane=new JEditorPane();pane.setEditable(false);pane.setContentType("text/html");
-  JScrollPane sp=new JScrollPane(pane);sp.setBorder(null);card.add(sp,BorderLayout.CENTER);
-  root.add(card,BorderLayout.CENTER);
-  status=new JLabel("Preview offline pronta · aggiorno…");status.setForeground(Color.WHITE);status.setFont(new Font("SansSerif",Font.BOLD,13));
-  root.add(status,BorderLayout.SOUTH);
+  pane.addHyperlinkListener(e->{if(e.getEventType()==javax.swing.event.HyperlinkEvent.EventType.ACTIVATED){try{Desktop.getDesktop().browse(e.getURL().toURI());}catch(Exception ignored){}}});
+  JScrollPane sp=new JScrollPane(pane);sp.setBorder(null);root.add(sp,BorderLayout.CENTER);
   f.setContentPane(root);f.setVisible(true);
   showCache();fetch();
  }
  static void showCache(){
   Path html=cache.resolve("preview.html");
   if(Files.exists(html)){try{pane.setText(Files.readString(html));pane.setCaretPosition(0);
-   status.setText("📴 Preview salvata "+DateTimeFormatter.ofPattern("dd/MM HH:mm").format(LocalDateTime.ofInstant(Files.getLastModifiedTime(html).toInstant(),ZoneId.systemDefault()))+" · aggiorno…");return;}catch(Exception ignored){}}
+   return;}catch(Exception ignored){}}
   pane.setText("<html><body style='font-family:sans-serif;padding:24px'><h1>"+name+"</h1><p>Carico la preview… Offline vedrai qui la pagina salvata.</p></body></html>");
  }
  static void fetch(){
   new Thread(()->{try{
    HttpURLConnection c=(HttpURLConnection)URI.create(url).toURL().openConnection();
-   c.setRequestProperty("User-Agent","NexiquarWebApp/1.0");c.setConnectTimeout(8000);c.setReadTimeout(12000);
+   c.setRequestProperty("User-Agent","NexiquarWebApp/1.0.2");c.setConnectTimeout(8000);c.setReadTimeout(12000);
    String html;try(var in=c.getInputStream()){html=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
    String tmp=html.replaceAll("(?is)<script.*?</script>","").replaceAll("(?is)<style.*?</style>","");
    if(!tmp.toLowerCase().contains("<base"))tmp=tmp.replaceFirst("(?i)<head>","<head><base href='"+url+"'>");
    final String clean=tmp;
    Files.writeString(cache.resolve("preview.html"),clean);
-   SwingUtilities.invokeLater(()->{pane.setText(clean);pane.setCaretPosition(0);status.setText("Online · preview salvata per offline · Apri app nel browser per usarla intera");});
-  }catch(Exception e){SwingUtilities.invokeLater(()->status.setText("📴 Offline · vedi la preview salvata, l'app risponde quando torna internet"));}}).start();
+   SwingUtilities.invokeLater(()->{pane.setText(clean);pane.setCaretPosition(0);});
+  }catch(Exception e){}}).start();
  }
 }
