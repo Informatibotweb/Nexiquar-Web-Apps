@@ -2,7 +2,7 @@ package app.nexiquar.webapp;
 import android.app.*; import android.content.*; import android.graphics.*; import android.graphics.drawable.*; import android.net.*; import android.os.*; import android.view.*; import android.webkit.*; import android.widget.*;
 import java.io.*; import java.util.*;
 public class MainActivity extends Activity {
- String name="Nexiquar",url="https://nexiquar.netlify.app",slug=""; boolean musicPlaying=false; int c1=0xFF7C3AED,c2=0xFF0891B2;
+ String name="Nexiquar",url="https://nexiquar.netlify.app",slug=""; int c1=0xFF7C3AED,c2=0xFF0891B2;
  WebView web; ValueCallback<Uri[]> fileCb; boolean offlineShown=false; long lastSave=0;
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
  GradientDrawable glass(int a,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.argb(a,255,255,255));d.setCornerRadius(dp(r));d.setStroke(dp(1),Color.argb(200,255,255,255));return d;}
@@ -15,31 +15,8 @@ public class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);
   s.setCacheMode(WebSettings.LOAD_DEFAULT);s.setMediaPlaybackRequiresUserGesture(false);
   s.setAllowFileAccess(true);s.setLoadWithOverviewMode(true);s.setUseWideViewPort(true);
-  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.6");
+  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.7");
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
-  if(slug.equals("music")){MusicService.web=web;
-   web.addJavascriptInterface(new Object(){
-    @JavascriptInterface public void update(String t,String a,String img,boolean playing){musicPlaying=playing;
-     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("update")
-      .putExtra("title",t).putExtra("artist",a).putExtra("art",img).putExtra("playing",playing);
-     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
-    @JavascriptInterface public void playNative(String t,String a,String img,String preview,String queue){musicPlaying=true;
-     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("play")
-      .putExtra("title",t).putExtra("artist",a).putExtra("art",img).putExtra("preview",preview).putExtra("queue",queue);
-     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
-    @JavascriptInterface public void toggleNative(){
-     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("toggle");
-     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
-    @JavascriptInterface public void seekNative(int ms){
-     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("seek").putExtra("ms",ms);
-     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
-    @JavascriptInterface public int getPosition(){return MusicService.posMs;}
-    @JavascriptInterface public int getDuration(){return MusicService.durMs;}
-    @JavascriptInterface public boolean isPlaying(){return MusicService.playing;}
-   },"NexiMusicNative");
-   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
-    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);
-  }
   web.setWebChromeClient(new WebChromeClient(){
    public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams fp){
     fileCb=cb;try{startActivityForResult(fp.createIntent(),42);return true;}catch(Exception e){fileCb=null;return false;}}
@@ -54,17 +31,6 @@ public class MainActivity extends Activity {
     return true;}
    public void onPageFinished(WebView w,String u){
     if(offlineShown)return;
-    if(slug.equals("music"))w.evaluateJavascript(
-     "(function(){if(window.__nexiBg)return;window.__nexiBg=1;"+
-     "try{Object.defineProperty(document,'hidden',{get:function(){return false}});"+
-     "Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});}catch(e){}"+
-     "var last='';setInterval(function(){try{if(window.Player&&Player.cur&&window.NexiMusicNative){"+
-     "var k=Player.cur.name+'|'+Player.cur.artist+'|'+Player.playing;"+
-     "if(k!==last){last=k;NexiMusicNative.update(Player.cur.name||'NexiMusic',Player.cur.artist||'',Player.cur.img||'',!!Player.playing);}}}catch(e){}},1000);"+
-     "try{if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',function(){Player.toggle()});"+
-     "navigator.mediaSession.setActionHandler('pause',function(){Player.toggle()});"+
-     "navigator.mediaSession.setActionHandler('nexttrack',function(){Player.next()});"+
-     "navigator.mediaSession.setActionHandler('previoustrack',function(){Player.prev()});}}catch(e){}})();",null);
     savePreview();
    }
    public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){
@@ -99,9 +65,9 @@ public class MainActivity extends Activity {
     else if(data.getData()!=null)r=new Uri[]{data.getData()};}
    fileCb.onReceiveValue(r);fileCb=null;}
  }
- public void onBackPressed(){if(slug.equals("music")&&musicPlaying){moveTaskToBack(true);return;}if(web.canGoBack()&&!offlineShown)web.goBack();else super.onBackPressed();}
+ public void onBackPressed(){if(web.canGoBack()&&!offlineShown)web.goBack();else super.onBackPressed();}
  protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);web.saveState(b);}
- protected void onPause(){super.onPause();CookieManager.getInstance().flush();
-  if(slug.equals("music")){web.resumeTimers();web.onResume();}}
- protected void onDestroy(){if(slug.equals("music")&&!musicPlaying)stopService(new Intent(this,MusicService.class));super.onDestroy();}
+ protected void onPause(){super.onPause();CookieManager.getInstance().flush();web.onPause();}
+ protected void onResume(){super.onResume();web.onResume();}
+ protected void onDestroy(){web.destroy();super.onDestroy();}
 }
