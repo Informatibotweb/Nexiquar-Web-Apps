@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);
   s.setCacheMode(WebSettings.LOAD_DEFAULT);s.setMediaPlaybackRequiresUserGesture(false);
   s.setAllowFileAccess(true);s.setLoadWithOverviewMode(true);s.setUseWideViewPort(true);
-  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.5");
+  s.setUserAgentString(s.getUserAgentString()+" NexiquarWebApp/1.0.6");
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
   if(slug.equals("music")){MusicService.web=web;
    web.addJavascriptInterface(new Object(){
@@ -23,6 +23,19 @@ public class MainActivity extends Activity {
      Intent i=new Intent(MainActivity.this,MusicService.class).setAction("update")
       .putExtra("title",t).putExtra("artist",a).putExtra("art",img).putExtra("playing",playing);
      if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
+    @JavascriptInterface public void playNative(String t,String a,String img,String preview,String queue){musicPlaying=true;
+     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("play")
+      .putExtra("title",t).putExtra("artist",a).putExtra("art",img).putExtra("preview",preview).putExtra("queue",queue);
+     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
+    @JavascriptInterface public void toggleNative(){
+     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("toggle");
+     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
+    @JavascriptInterface public void seekNative(int ms){
+     Intent i=new Intent(MainActivity.this,MusicService.class).setAction("seek").putExtra("ms",ms);
+     if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}
+    @JavascriptInterface public int getPosition(){return MusicService.posMs;}
+    @JavascriptInterface public int getDuration(){return MusicService.durMs;}
+    @JavascriptInterface public boolean isPlaying(){return MusicService.playing;}
    },"NexiMusicNative");
    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);
