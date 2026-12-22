@@ -2,7 +2,7 @@
 import os,pathlib,shutil,subprocess,tarfile,zipfile,hashlib,json
 from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent;WS=ROOT.parent
-OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.3'
+OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.4'
 APPS=json.loads((ROOT/'apps.json').read_text())
 JDK=pathlib.Path.home()/'tools'/'jdk17'/'bin';SDK=pathlib.Path.home()/'tools'/'android-sdk';BT=SDK/'build-tools'/'35.0.0';AJ=SDK/'platforms'/'android-35'/'android.jar'
 def run(c):
@@ -10,6 +10,16 @@ def run(c):
  subprocess.run([str(x) for x in c],check=True,env=env)
 def jre(name):
  base=WS/'nexiquar-drive-app'/'build'/'jre'/name;return [p for p in base.iterdir() if p.is_dir()][0]
+
+def adaptive(logo,canvas):
+ from PIL import ImageFilter
+ # sfondo: logo ingrandito e sfocato, continua i colori fino ai bordi della maschera
+ bg=logo.resize((int(canvas*1.25),int(canvas*1.25))).filter(ImageFilter.GaussianBlur(canvas*0.06))
+ bg=bg.crop(((bg.width-canvas)//2,(bg.height-canvas)//2,(bg.width+canvas)//2,(bg.height+canvas)//2)).convert('RGBA')
+ # foreground: logo intero dentro la safe zone 66/108, niente crop/zoom
+ fg=Image.new('RGBA',(canvas,canvas),(0,0,0,0));art=logo.resize((int(canvas*0.64),int(canvas*0.64)))
+ fg.alpha_composite(art,((canvas-art.width)//2,(canvas-art.height)//2))
+ return bg,fg
 def props(a):return f"name={a['name']}\nurl={a['url']}\nc1=#{a['c1'][0]:02X}{a['c1'][1]:02X}{a['c1'][2]:02X}\nc2=#{a['c2'][0]:02X}{a['c2'][1]:02X}{a['c2'][2]:02X}\n"
 def main():
  if BUILD.exists():shutil.rmtree(BUILD)
@@ -79,8 +89,7 @@ def main():
   adir=out/a['slug'];adir.mkdir();res=adir/'res';logo=Image.open(ROOT/'assets'/(a['slug']+'.png')).convert('RGBA')
   for nm,px in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items():
    d=res/f'mipmap-{nm}';d.mkdir(parents=True);canvas=int(px*108/48)
-   bg=Image.new('RGBA',(canvas,canvas),tuple(a['c1'])+ (255,));bg.save(d/'ic_launcher_background.png')
-   fg=Image.new('RGBA',(canvas,canvas),(0,0,0,0));art=logo.resize((int(canvas*.86),int(canvas*.86)));fg.alpha_composite(art,((canvas-art.width)//2,(canvas-art.height)//2));fg.save(d/'ic_launcher_foreground.png')
+   bg,fg=adaptive(logo,canvas);bg.save(d/'ic_launcher_background.png');fg.save(d/'ic_launcher_foreground.png')
    logo.resize((px,px)).save(d/'ic_launcher.png');logo.resize((px,px)).save(d/'ic_launcher_round.png')
   anyd=res/'mipmap-anydpi-v26';anyd.mkdir(parents=True)
   xml='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>\n'
@@ -93,7 +102,7 @@ def main():
 <activity android:name="app.nexiquar.webapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>''')
   run([BT/'aapt2','compile','--dir',res,'-o',adir/'res.zip'])
-  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','4','--version-name',VERSION,adir/'res.zip'])
+  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','5','--version-name',VERSION,adir/'res.zip'])
   with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:
    z.write(out/'classes.dex','classes.dex');z.writestr('assets/app.properties',props(a));z.write(ROOT/'assets'/(a['slug']+'.png'),'assets/icon.png')
   aligned=adir/'aligned.apk';run([BT/'zipalign','-f','4',unsigned,aligned])
