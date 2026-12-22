@@ -2,7 +2,7 @@
 import os,pathlib,shutil,subprocess,tarfile,zipfile,hashlib,json
 from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent;WS=ROOT.parent
-OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.4'
+OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.5'
 APPS=json.loads((ROOT/'apps.json').read_text())
 JDK=pathlib.Path.home()/'tools'/'jdk17'/'bin';SDK=pathlib.Path.home()/'tools'/'android-sdk';BT=SDK/'build-tools'/'35.0.0';AJ=SDK/'platforms'/'android-35'/'android.jar'
 def run(c):
@@ -20,7 +20,7 @@ def adaptive(logo,canvas):
  fg=Image.new('RGBA',(canvas,canvas),(0,0,0,0));art=logo.resize((int(canvas*0.64),int(canvas*0.64)))
  fg.alpha_composite(art,((canvas-art.width)//2,(canvas-art.height)//2))
  return bg,fg
-def props(a):return f"name={a['name']}\nurl={a['url']}\nc1=#{a['c1'][0]:02X}{a['c1'][1]:02X}{a['c1'][2]:02X}\nc2=#{a['c2'][0]:02X}{a['c2'][1]:02X}{a['c2'][2]:02X}\n"
+def props(a):return f"name={a['name']}\nslug={a['slug']}\nurl={a['url']}\nc1=#{a['c1'][0]:02X}{a['c1'][1]:02X}{a['c1'][2]:02X}\nc2=#{a['c2'][0]:02X}{a['c2'][1]:02X}{a['c2'][2]:02X}\n"
 def main():
  if BUILD.exists():shutil.rmtree(BUILD)
  BUILD.mkdir(parents=True);OUT.mkdir(parents=True,exist_ok=True)
@@ -81,7 +81,7 @@ def main():
     if p.is_file() or p.is_symlink():z.write(p,p.relative_to(mst.parent))
  # android one APK per site
  out=BUILD/'android';out.mkdir();cls2=out/'classes';cls2.mkdir()
- run([JDK/'javac','-encoding','UTF-8','-cp',AJ,'-d',cls2,ROOT/'android'/'MainActivity.java'])
+ run([JDK/'javac','-encoding','UTF-8','-cp',AJ,'-d',cls2,ROOT/'android'/'MainActivity.java',ROOT/'android'/'MusicService.java'])
  cjar=out/'classes.jar';run([JDK/'jar','--create','--file',cjar,'-C',cls2,'.'])
  run([BT/'d8','--lib',AJ,'--min-api','26','--output',out,cjar])
  ks=WS/'nexiquar-drive-app'/'build'/'nexiquar-drive.keystore'
@@ -94,15 +94,22 @@ def main():
   anyd=res/'mipmap-anydpi-v26';anyd.mkdir(parents=True)
   xml='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>\n'
   (anyd/'ic_launcher.xml').write_text(xml);(anyd/'ic_launcher_round.xml').write_text(xml)
-  manifest=adir/'AndroidManifest.xml';manifest.write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+  manifest=adir/'AndroidManifest.xml'
+  music_perms='''<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>''' if a['slug']=='music' else ''
+  music_svc='<service android:name="app.nexiquar.webapp.MusicService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>' if a['slug']=='music' else ''
+  manifest.write_text(f'''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{a['pkg']}">
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+{music_perms}
 <application android:label="{a['name']}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="true" android:usesCleartextTraffic="true">
 <activity android:name="app.nexiquar.webapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-</application></manifest>''')
+{music_svc}\n</application></manifest>''')
   run([BT/'aapt2','compile','--dir',res,'-o',adir/'res.zip'])
-  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','5','--version-name',VERSION,adir/'res.zip'])
+  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','6','--version-name',VERSION,adir/'res.zip'])
   with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:
    z.write(out/'classes.dex','classes.dex');z.writestr('assets/app.properties',props(a));z.write(ROOT/'assets'/(a['slug']+'.png'),'assets/icon.png')
   aligned=adir/'aligned.apk';run([BT/'zipalign','-f','4',unsigned,aligned])
