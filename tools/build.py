@@ -2,7 +2,7 @@
 import os,pathlib,shutil,subprocess,tarfile,zipfile,hashlib,json
 from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent;WS=ROOT.parent
-OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.0'
+OUT=WS/'your_files'/'nexiquar-web-apps';BUILD=ROOT/'build';VERSION='1.0.1'
 APPS=json.loads((ROOT/'apps.json').read_text())
 JDK=pathlib.Path.home()/'tools'/'jdk17'/'bin';SDK=pathlib.Path.home()/'tools'/'android-sdk';BT=SDK/'build-tools'/'35.0.0';AJ=SDK/'platforms'/'android-35'/'android.jar'
 def run(c):
@@ -93,16 +93,16 @@ def main():
 <activity android:name="app.nexiquar.webapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>''')
   run([BT/'aapt2','compile','--dir',res,'-o',adir/'res.zip'])
-  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','1','--version-name',VERSION,adir/'res.zip'])
+  unsigned=adir/'unsigned.apk';run([BT/'aapt2','link','-o',unsigned,'-I',AJ,'--manifest',manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','2','--version-name',VERSION,adir/'res.zip'])
   with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:
    z.write(out/'classes.dex','classes.dex');z.writestr('assets/app.properties',props(a));z.write(ROOT/'assets'/(a['slug']+'.png'),'assets/icon.png')
   aligned=adir/'aligned.apk';run([BT/'zipalign','-f','4',unsigned,aligned])
   apk=OUT/f"{a['name'].replace(' ','')}-{VERSION}-Android.apk"
   run([BT/'apksigner','sign','--ks',ks,'--ks-pass','pass:nexiquar-drive','--key-pass','pass:nexiquar-drive','--out',apk,aligned])
- run([BT/'apksigner','verify','--print-certs',OUT/'Orbli-1.0.0-Android.apk'])
+ run([BT/'apksigner','verify','--print-certs',OUT/f'Orbli-{VERSION}-Android.apk'])
  lines=[]
  for p in sorted(OUT.iterdir()):
-  if p.is_file() and p.name!='SHA256SUMS.txt' and not p.name.endswith('.jpg'):lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
+  if p.is_file() and VERSION in p.name:lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
  (OUT/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n')
  print('\n'.join(lines))
 if __name__=='__main__':main()
